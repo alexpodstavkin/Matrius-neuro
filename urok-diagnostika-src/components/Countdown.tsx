@@ -1,13 +1,25 @@
 'use client'
 import { useEffect, useState } from 'react'
 
-// Отсчёт до ближайших 12:00 или 00:00 по времени посетителя — всегда не больше 12 часов.
-// Считается в браузере: одинаков для всех, не сбрасывается при обновлении страницы.
-function left() {
-  const now = new Date()
-  const end = new Date(now)
-  end.setHours(now.getHours() < 12 ? 12 : 24, 0, 0, 0)
-  const sec = Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000))
+const DURATION_MS = 6 * 60 * 60 * 1000
+const DEADLINE_KEY = 'matrius:urok-diagnostika:deadline'
+
+function getDeadline() {
+  const deadline = Date.now() + DURATION_MS
+
+  try {
+    const savedDeadline = Number(localStorage.getItem(DEADLINE_KEY))
+    if (Number.isFinite(savedDeadline) && savedDeadline > 0) return savedDeadline
+    localStorage.setItem(DEADLINE_KEY, String(deadline))
+  } catch {
+    // В браузере с заблокированным хранилищем отсчёт работает до закрытия страницы.
+  }
+
+  return deadline
+}
+
+function left(deadline: number) {
+  const sec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
   return {
     hours: Math.floor(sec / 3600),
     minutes: Math.floor((sec % 3600) / 60),
@@ -46,8 +58,14 @@ function Group({ value, label, pad }: { value: number; label: string; pad: boole
 export function Countdown() {
   const [t, setT] = useState<ReturnType<typeof left> | null>(null)
   useEffect(() => {
-    setT(left())
-    const id = setInterval(() => setT(left()), 1000)
+    const deadline = getDeadline()
+    setT(left(deadline))
+    if (Date.now() >= deadline) return
+
+    const id = setInterval(() => {
+      setT(left(deadline))
+      if (Date.now() >= deadline) clearInterval(id)
+    }, 1000)
     return () => clearInterval(id)
   }, [])
   // до гидрации — пустое место той же высоты, чтобы сервер не отдал время сборки
