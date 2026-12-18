@@ -38,7 +38,7 @@ export default function Page() {
             </div>
             <Countdown />
           </div>
-          <div className="flex h-[52px] items-center justify-center rounded-full bg-orange px-6 text-center text-[15px] font-bold max-[300px]:px-3 max-[300px]:text-[14px] text-white sm:absolute sm:right-0 sm:top-2 sm:h-[60px] sm:w-[320px] sm:text-[16px]">
+          <div className="flex h-[52px] items-center justify-center rounded-full bg-orange px-6 text-center text-[15px] font-bold max-[300px]:px-3 max-[300px]:text-[14px] text-white sm:absolute sm:right-0 sm:top-2 sm:h-[60px] sm:w-[min(320px,calc(100%_-_312px))] sm:text-[16px]">
             Количество мест ограничено
           </div>
         </div>
@@ -50,7 +50,7 @@ export default function Page() {
       </h1>
 
       {/* Navy-карточка */}
-      <div className="mt-7 flex items-start gap-4 rounded-[20px] bg-navy px-5 py-5 text-white md:mt-9 md:gap-5 md:px-5 md:py-5">
+      <div className="lesson-callout mt-7 flex items-start gap-3 rounded-[20px] bg-navy px-5 py-5 text-white md:mt-9 md:gap-5">
         <div className="shrink-0 pt-0.5"><BookIcon /></div>
         <p className="text-[16px] font-semibold leading-[23px] md:text-[18px] md:leading-[25px]">
           На индивидуальном онлайн-занятии педагог оценит уровень знаний и навыков ребёнка по выбранному направлению, определит его сильные стороны и зоны роста, а также даст персональные рекомендации по дальнейшему развитию.
