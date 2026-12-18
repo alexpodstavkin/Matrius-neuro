@@ -4,22 +4,23 @@ import { useEffect, useState } from 'react'
 const DURATION_MS = 6 * 60 * 60 * 1000
 const DEADLINE_KEY = 'matrius:urok-diagnostika:deadline'
 
-function getDeadline() {
-  const deadline = Date.now() + DURATION_MS
+function getDeadline(now: number, dayStart: number) {
+  const deadline = now + DURATION_MS
 
   try {
     const savedDeadline = Number(localStorage.getItem(DEADLINE_KEY))
-    if (Number.isFinite(savedDeadline) && savedDeadline > 0) return savedDeadline
+    const savedStart = savedDeadline - DURATION_MS
+    if (savedStart >= dayStart && savedStart <= now) return savedDeadline
     localStorage.setItem(DEADLINE_KEY, String(deadline))
   } catch {
-    // В браузере с заблокированным хранилищем отсчёт работает до закрытия страницы.
+    // В браузере с заблокированным хранилищем отсчёт сохраняется до закрытия страницы.
   }
 
   return deadline
 }
 
-function left(deadline: number) {
-  const sec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+function left(remaining: number) {
+  const sec = Math.ceil(remaining / 1000)
   return {
     hours: Math.floor(sec / 3600),
     minutes: Math.floor((sec % 3600) / 60),
@@ -58,15 +59,32 @@ function Group({ value, label, pad }: { value: number; label: string; pad: boole
 export function Countdown() {
   const [t, setT] = useState<ReturnType<typeof left> | null>(null)
   useEffect(() => {
-    const deadline = getDeadline()
-    setT(left(deadline))
-    if (Date.now() >= deadline) return
+    let dayStart = 0
+    let nextDayStart = 0
+    let deadline = 0
+    let timeout: number
 
-    const id = setInterval(() => {
-      setT(left(deadline))
-      if (Date.now() >= deadline) clearInterval(id)
-    }, 1000)
-    return () => clearInterval(id)
+    function update() {
+      const now = new Date()
+      const time = now.getTime()
+      if (time < dayStart || time >= nextDayStart) {
+        const year = now.getFullYear()
+        const month = now.getMonth()
+        const day = now.getDate()
+        dayStart = new Date(year, month, day).getTime()
+        nextDayStart = new Date(year, month, day + 1).getTime()
+        deadline = getDeadline(time, dayStart)
+      }
+
+      const remaining = Math.max(0, deadline - time)
+      const untilTomorrow = nextDayStart - time
+      setT(left(remaining))
+      const delay = remaining > 0 ? Math.min(remaining, 1000, untilTomorrow) : untilTomorrow
+      timeout = window.setTimeout(update, delay)
+    }
+
+    update()
+    return () => window.clearTimeout(timeout)
   }, [])
   // до гидрации — пустое место той же высоты, чтобы сервер не отдал время сборки
   if (!t) return <div className="h-[52px] md:h-[60px]" aria-hidden />
