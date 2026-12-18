@@ -1,0 +1,6 @@
+.next/
+node_modules/
+out/
+qa-mobile/
+*.tsbuildinfo
+.env*.local
